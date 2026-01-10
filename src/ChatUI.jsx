@@ -1,47 +1,60 @@
 import { useState } from "react";
 import bg from "./assets/bg.jpg";
+import ReactMarkdown from "react-markdown";
+
 
 export default function ChatUI() {
-  const [messages,setMessages] = useState([
-  { id: 1, text: "Hi, I want emotional support", sender: "user" },
-  { id: 2, text: "I'm here for you. What’s been weighing on your mind? I'm here for you. What’s been weighing on your mind? I'm here for you. What’s been weighing on your mind?b I'm here for you. What’s been weighing on your mind?", sender: "bot" },
-
-  { id: 3, text: "I feel anxious most of the time", sender: "user" },
-  { id: 4, text: "That sounds really difficult. When did these feelings start?", sender: "bot" },
-
-  { id: 5, text: "A few months ago, after a lot of pressure at work", sender: "user" },
-  { id: 6, text: "Work pressure can be overwhelming. Are you getting enough rest?", sender: "bot" },
-
-  { id: 7, text: "Not really, my sleep is very irregular", sender: "user" },
-  { id: 8, text: "Sleep plays a big role in emotional health. Have you noticed any patterns?", sender: "bot" },
-
-  { id: 9, text: "I overthink a lot at night", sender: "user" },
-  { id: 10, text: "Overthinking can drain your energy. Would you like to try a calming exercise?", sender: "bot" },
-
-  { id: 11, text: "Yes, that might help", sender: "user" },
-  { id: 12, text: "Take a slow breath in for 4 seconds, hold for 4, and breathe out for 6.", sender: "bot" },
-
-  { id: 13, text: "That feels a bit relaxing", sender: "user" },
-  { id: 14, text: "I'm glad to hear that. Small steps can make a big difference.", sender: "bot" },
-
-  { id: 15, text: "I just want to feel normal again", sender: "user" },
-  { id: 16, text: "Wanting to feel better shows strength. You're not alone in this.", sender: "bot" },
-
-  { id: 17, text: "Thank you for listening", sender: "user" },
-  { id: 18, text: "Anytime. I'm here whenever you need to talk.", sender: "bot" },
-
-  { id: 19, text: "That means a lot to me", sender: "user" },
-  { id: 20, text: "You matter, and your feelings are valid 💙", sender: "bot" },
-]);
+  const [messages,setMessages] = useState([]);
 const [input,setInput] = useState("");
   
+  const fetchBotReply = async (userText) => {
+  const res = await fetch("http://localhost:3000/generate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ prompt: userText }),
+  });
+
+  return res.json();
+};
+
   const sendMessage = () => {
-    if(!input.trim()) return;
-   setMessages([...messages,
-   {id:Date.now(),text:input,sender:"user"}
-   ])
-   setInput("");
-  }
+  if (!input.trim()) return;
+
+  const userText = input;
+
+  // 1️⃣ Add user message
+  setMessages(prev => [
+    ...prev,
+    { id: Date.now(), text: userText, sender: "user" }
+  ]);
+
+  // 2️⃣ Clear input immediately
+  setInput("");
+
+  // 3️⃣ Fetch bot reply
+  fetchBotReply(userText).then(data => {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          text: data.output || "I'm here with you.",
+          sender: "bot",
+        },
+      ]);
+    }).catch(err => {
+      console.error("Error", err);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: Date.now() + 2,
+          text: "Sorry, I’m having trouble responding right now.",
+          sender: "bot",
+        },
+      ]);
+    });
+};
   
   
   const MessageBubble = ({text,sender}) =>{
@@ -49,11 +62,11 @@ const [input,setInput] = useState("");
     return(
       <div
       className={` flex my-2 w-full px-3 ${ isUser ? "justify-end" : "justify-start"}`}>
-        <div className={`max-w-[75%] px-4 py-2 text-sm 
+        <div className={`max-w-[99%] px-4 py-2 text-sm 
           glass-card text-gray-700
-          transition-transform duration-200 hover:scale-[1.02] ${isUser
+          transition-transform duration-200  ${isUser
             ? "rounded-2xl rounded-br-sm text-right"
-            : "rounded-2xl rounded-bl-sm text-left"}`}>{text}</div>
+            : "rounded-2xl rounded-bl-sm text-left"}`}><ReactMarkdown>{text}</ReactMarkdown></div>
       </div>
       )
   }
@@ -85,7 +98,7 @@ const [input,setInput] = useState("");
        <footer className="bg-transparent flex justify-center fixed bottom-0 min-w-[100vw]">
          <div className="p-3 flex gap-3">
           <div className="rounded-3xl flex p-3 glass-card ">
-          <input className="bg-transparent border-none outline-none focus:outline-none "
+          <input className="text-gray-600 bg-transparent border-none outline-none focus:outline-none "
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Let's Talk"/>
